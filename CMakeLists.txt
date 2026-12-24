@@ -43,10 +43,15 @@ target_include_directories(fluxproxy PRIVATE
 target_link_libraries(fluxproxy PRIVATE
     Boost::headers
     Threads::Threads
-    mswsock
-    ws2_32
     yaml-cpp::yaml-cpp
 )
+
+if(WIN32)
+    target_link_libraries(fluxproxy PRIVATE
+        mswsock
+        ws2_32
+    )
+endif()
 
 include(CTest)
 if(BUILD_TESTING)
