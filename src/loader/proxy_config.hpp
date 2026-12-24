@@ -24,7 +24,9 @@ struct RouteConfig {
 enum class LoadBalancingStrategy {
     RoundRobin,
     LeastConnections,
-    Random
+    Random,
+    WeightedLeastConnections,
+    WeightedRandom
 };
 
 struct UpstreamServer {

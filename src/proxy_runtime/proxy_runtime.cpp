@@ -5,7 +5,7 @@
 ProxyRuntime::ProxyRuntime(const ProxyConfig& config)
     : config_(config),
       shared_runtime_context_(config_),
-      tcp_server_(io_context_, config_) {}
+      tcp_server_(io_context_, config_, shared_runtime_context_) {}
 
 ProxyRuntime::~ProxyRuntime() {
     end();

@@ -30,11 +30,13 @@ public:
         boost::asio::ip::tcp::socket socket,
         boost::asio::strand<boost::asio::io_context::executor_type> strand,
         const ProxyConfig& config,
+        SharedRuntimeContext& sharedRuntimeContext,
         OnClose onClose)
         : owner_(owner),
           socket_(std::move(socket)),
           strand_(std::move(strand)),
           config_(config),
+          sharedRuntimeContext_(sharedRuntimeContext),
           onClose_(std::move(onClose)),
           httpClient_(std::make_shared<HttpClient>(ioContext)) {}
 
@@ -101,14 +103,17 @@ private:
             return;
         }
 
-        const auto& server = upstream->servers.front();
+        const auto selection = sharedRuntimeContext_.selectServer(*upstream);
+        // Retain least-connections accounting until the asynchronous upstream request completes.
+        const auto selectionLease = selection.lease;
         const auto self = owner_.shared_from_this();
         httpClient_->request(
             std::move(request_),
-            server.host,
-            server.port,
-            [self](const boost::system::error_code& error,
+            selection.server->host,
+            selection.server->port,
+            [self, selectionLease](const boost::system::error_code& error,
                 boost::beast::http::response<boost::beast::http::string_body> response) {
+                static_cast<void>(selectionLease);
                 if (error) {
                     self->impl_->sendResponse(self->impl_->makeErrorResponse(
                         boost::beast::http::status::bad_gateway,
@@ -162,6 +167,7 @@ private:
     boost::asio::ip::tcp::socket socket_;
     boost::asio::strand<boost::asio::io_context::executor_type> strand_;
     const ProxyConfig& config_;
+    SharedRuntimeContext& sharedRuntimeContext_;
     OnClose onClose_;
     std::shared_ptr<HttpClient> httpClient_;
     boost::beast::flat_buffer buffer_;
@@ -174,9 +180,16 @@ Forwarder::Forwarder(
     boost::asio::ip::tcp::socket socket,
     boost::asio::strand<boost::asio::io_context::executor_type> strand,
     const ProxyConfig& config,
+    SharedRuntimeContext& sharedRuntimeContext,
     OnClose onClose)
     : impl_(std::make_unique<Impl>(
-          *this, ioContext, std::move(socket), std::move(strand), config, std::move(onClose))) {}
+          *this,
+          ioContext,
+          std::move(socket),
+          std::move(strand),
+          config,
+          sharedRuntimeContext,
+          std::move(onClose))) {}
 
 Forwarder::~Forwarder() = default;
 

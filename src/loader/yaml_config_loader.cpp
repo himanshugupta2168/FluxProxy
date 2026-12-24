@@ -73,6 +73,42 @@ std::uint16_t readPort(
     return static_cast<std::uint16_t>(value);
 }
 
+std::uint32_t readOptionalWeight(
+    const YAML::Node& parent,
+    const std::string& context) {
+    if (!parent.IsMap()) {
+        throw std::runtime_error("Expected a mapping while looking at '" + context + ".weight'");
+    }
+
+    const YAML::Node node = parent["weight"];
+    if (!node.IsDefined()) {
+        // Unweighted strategies do not need a configured weight.
+        return 0;
+    }
+    if (!node.IsScalar()) {
+        throw std::runtime_error("Expected a scalar at '" + context + ".weight'");
+    }
+
+    std::int64_t value;
+    try {
+        value = node.as<std::int64_t>();
+    } catch (const YAML::Exception& error) {
+        throw std::runtime_error(
+            "Invalid value at '" + context + ".weight': " + error.what());
+    }
+    if (value < 0 || static_cast<std::uint64_t>(value) >
+            std::numeric_limits<std::uint32_t>::max()) {
+        throw std::runtime_error(
+            "'" + context + ".weight' must be between 0 and 4294967295");
+    }
+    return static_cast<std::uint32_t>(value);
+}
+
+bool requiresPositiveWeights(LoadBalancingStrategy strategy) {
+    return strategy == LoadBalancingStrategy::WeightedLeastConnections ||
+        strategy == LoadBalancingStrategy::WeightedRandom;
+}
+
 LoadBalancingStrategy readAlgorithm(const YAML::Node& parent, const std::string& context) {
     // Convert the YAML token once so the rest of the program uses the enum.
     const std::string value = readValue<std::string>(parent, "algorithm", context);
@@ -84,6 +120,12 @@ LoadBalancingStrategy readAlgorithm(const YAML::Node& parent, const std::string&
     }
     if (value == "random") {
         return LoadBalancingStrategy::Random;
+    }
+    if (value == "weighted_least_connections") {
+        return LoadBalancingStrategy::WeightedLeastConnections;
+    }
+    if (value == "weighted_random") {
+        return LoadBalancingStrategy::WeightedRandom;
     }
     throw std::runtime_error("Unsupported load-balancing algorithm '" + value + "'");
 }
@@ -164,16 +206,17 @@ ProxyConfig YamlConfigLoader::loadConfig() const {
                 const YAML::Node serverNode = servers[j];
                 const std::string serverContext =
                     context + ".servers[" + std::to_string(j) + "]";
-                const auto weight = readValue<std::int64_t>(serverNode, "weight", serverContext);
-                if (weight <= 0 || weight > std::numeric_limits<std::uint32_t>::max()) {
+                const auto weight = readOptionalWeight(serverNode, serverContext);
+                if (requiresPositiveWeights(upstreamConfig.algorithm) && weight == 0) {
                     throw std::runtime_error(
-                        serverContext + ".weight must be between 1 and 4294967295");
+                        serverContext +
+                        ".weight must be greater than zero for the selected algorithm");
                 }
 
                 UpstreamServer upstreamServer{
                     readValue<std::string>(serverNode, "host", serverContext),
                     readPort(serverNode, "port", serverContext),
-                    static_cast<std::uint32_t>(weight)
+                    weight
                 };
                 if (upstreamServer.host.empty()) {
                     throw std::runtime_error(serverContext + ".host must not be empty");

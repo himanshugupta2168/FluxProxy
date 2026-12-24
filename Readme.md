@@ -4,17 +4,17 @@ FluxProxy is an HTTP reverse proxy and early-stage load balancer written in
 C++20. It accepts HTTP requests, matches the request path to a configured route,
 and forwards the request to that route's upstream.
 
-> **Project status:** Routing and HTTP forwarding are implemented. The
-> load-balancing strategies are not implemented yet: FluxProxy currently sends
-> requests to the first server listed for the selected upstream. Health checks,
-> retries, and enforcement of the configured upstream timeout and proxy buffer
-> size are also not implemented.
+> **Project status:** Routing, HTTP forwarding, and server selection strategies
+> are implemented. Health checks, retries, and enforcement of the configured
+> upstream timeout and proxy buffer size are not implemented yet.
 
 ## Features
 
 - YAML-based server, route, and upstream configuration with input validation.
 - Asynchronous TCP accept and HTTP request/response forwarding.
 - Configurable listener address, port, and maximum active connections.
+- Round-robin, least-connections, and random server selection, with separate
+  weighted least-connections and weighted-random strategies.
 - Four worker threads for the Boost.Asio event loop.
 - Graceful shutdown on `Ctrl+C` (SIGINT) or SIGTERM.
 - HTTP 404 responses for unmatched routes and HTTP 502 responses when an
@@ -58,13 +58,15 @@ Configuration has four top-level sections:
 - `server`: listener `host`, `port`, and `max_connections`.
 - `proxy`: `buffer_size`.
 - `routes`: a list of path prefixes and the upstream name for each route.
-- `upstreams`: named groups of servers, each with a host, port, and positive
-  weight, plus an `algorithm` and timeout in seconds.
+- `upstreams`: named groups of servers, each with a host and port, plus an
+  `algorithm` and timeout in seconds. Server `weight` is optional and defaults
+  to `0`; weighted algorithms require each server to have a positive weight.
 
-The loader currently accepts `round_robin`, `least_connections`, and `random`
-as algorithm names and validates upstream weights and timeout values. These
-settings are configuration only at this stage; they do not change server
-selection or set network-operation deadlines yet.
+Supported algorithms are `round_robin`, `least_connections`, `random`,
+`weighted_least_connections`, and `weighted_random`. The first three ignore
+server weights. Least-connections strategies count in-flight upstream requests;
+weighted least-connections compares each server's active request count relative
+to its configured weight.
 
 ## License
 

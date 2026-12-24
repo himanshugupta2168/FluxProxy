@@ -14,9 +14,13 @@
 
 #include "networking/forwarder.hpp"
 
-TcpServer::TcpServer(boost::asio::io_context& ioContext, const ProxyConfig& config)
+TcpServer::TcpServer(
+    boost::asio::io_context& ioContext,
+    const ProxyConfig& config,
+    SharedRuntimeContext& sharedRuntimeContext)
     : config_(config),
       settings_(config.server_settings),
+      sharedRuntimeContext_(sharedRuntimeContext),
       ioContext_(ioContext),
       acceptor_(ioContext),
       strand_(boost::asio::make_strand(ioContext)) {}
@@ -91,6 +95,7 @@ void TcpServer::acceptNextClient() {
                     std::move(socket),
                     strand_,
                     config_,
+                    sharedRuntimeContext_,
                     [this](Forwarder* closedClient) {
                         removeClient(closedClient);
                     });

@@ -18,6 +18,13 @@ configure_file(
     COPYONLY
 )
 
+set(LOAD_BALANCER_SOURCES
+    src/shared_runtime_context/load_balancer/load_balancer.cpp
+    src/shared_runtime_context/load_balancer/algorithms/round_robin.cpp
+    src/shared_runtime_context/load_balancer/algorithms/least_connections.cpp
+    src/shared_runtime_context/load_balancer/algorithms/random.cpp
+)
+
 add_executable(fluxproxy
     src/main.cpp
     src/loader/yaml_config_loader.cpp
@@ -25,6 +32,7 @@ add_executable(fluxproxy
     src/networking/forwarder.cpp
     src/networking/tcp_server.cpp
     src/proxy_runtime/proxy_runtime.cpp
+    ${LOAD_BALANCER_SOURCES}
     src/worker_pool/workers_pool.cpp
 )
 
@@ -39,3 +47,20 @@ target_link_libraries(fluxproxy PRIVATE
     ws2_32
     yaml-cpp::yaml-cpp
 )
+
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(load_balancer_tests
+        tests/load_balancer_tests.cpp
+        ${LOAD_BALANCER_SOURCES}
+        src/loader/yaml_config_loader.cpp
+    )
+    target_include_directories(load_balancer_tests PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/src"
+    )
+    target_link_libraries(load_balancer_tests PRIVATE
+        Threads::Threads
+        yaml-cpp::yaml-cpp
+    )
+    add_test(NAME load_balancer_tests COMMAND load_balancer_tests)
+endif()

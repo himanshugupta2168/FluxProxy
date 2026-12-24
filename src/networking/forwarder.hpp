@@ -1,6 +1,7 @@
 #pragma once
 
 #include "loader/proxy_config.hpp"
+#include "shared_runtime_context/shared_runtime_context.hpp"
 
 #include <boost/asio/io_context.hpp>
 #include <boost/asio/ip/tcp.hpp>
@@ -18,6 +19,7 @@ public:
         boost::asio::ip::tcp::socket socket,
         boost::asio::strand<boost::asio::io_context::executor_type> strand,
         const ProxyConfig& config,
+        SharedRuntimeContext& sharedRuntimeContext,
         OnClose onClose);
     ~Forwarder();
 
