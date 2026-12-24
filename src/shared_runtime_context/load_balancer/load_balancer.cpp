@@ -6,6 +6,7 @@
 namespace {
 
 std::unique_ptr<LoadBalancingAlgorithm> makeAlgorithm(LoadBalancingStrategy strategy) {
+    // Resolve the configured strategy once when the runtime is constructed.
     switch (strategy) {
     case LoadBalancingStrategy::RoundRobin:
         return makeRoundRobinAlgorithm();
@@ -24,6 +25,7 @@ std::unique_ptr<LoadBalancingAlgorithm> makeAlgorithm(LoadBalancingStrategy stra
 } // namespace
 
 LoadBalancer::LoadBalancer(const ProxyConfig& config) {
+    // Keep one strategy instance per upstream for reuse by all worker threads.
     for (const auto& upstream : config.upstreams) {
         auto [item, inserted] =
             algorithms_.emplace(upstream.name, makeAlgorithm(upstream.algorithm));
@@ -46,5 +48,6 @@ ServerSelection LoadBalancer::select(
     if (selection.serverIndex >= upstream.servers.size()) {
         throw std::logic_error("Load-balancing algorithm returned an invalid server index");
     }
+    // Keep any active-request lease alive through the caller's asynchronous request.
     return {&upstream.servers[selection.serverIndex], std::move(selection.lease)};
 }
