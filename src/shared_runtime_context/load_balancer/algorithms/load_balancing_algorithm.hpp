@@ -26,9 +26,7 @@ public:
 
 std::unique_ptr<LoadBalancingAlgorithm> makeRoundRobinAlgorithm();
 std::unique_ptr<LoadBalancingAlgorithm> makeLeastConnectionsAlgorithm();
-std::unique_ptr<LoadBalancingAlgorithm> makeRandomAlgorithm();
 std::unique_ptr<LoadBalancingAlgorithm> makeWeightedLeastConnectionsAlgorithm();
-std::unique_ptr<LoadBalancingAlgorithm> makeWeightedRandomAlgorithm();
 
 struct ServerSelection {
     const UpstreamServer* server{};

@@ -77,24 +77,6 @@ void testRoundRobinStateIsSharedAcrossWorkers() {
         "Concurrent workers should share the round-robin cursor");
 }
 
-void testRandomSelectsConfiguredServer() {
-    ProxyConfig config;
-    config.upstreams.push_back(makeUpstream(
-        "random", LoadBalancingStrategy::Random, {0, 0, 0}));
-    SharedRuntimeContext context(config);
-    const auto& upstream = config.upstreams.front();
-
-    for (std::size_t i = 0; i < 100; ++i) {
-        const auto selection = context.selectServer(upstream);
-        const auto found = std::any_of(
-            upstream.servers.begin(),
-            upstream.servers.end(),
-            [&selection](const UpstreamServer& server) { return &server == selection.server; });
-        require(found,
-            "Random selection must return one of the configured servers");
-    }
-}
-
 void testLeastConnectionsTracksActiveRequests() {
     ProxyConfig config;
     config.upstreams.push_back(makeUpstream(
@@ -135,18 +117,6 @@ void testWeightedLeastConnectionsNormalizesByWeight() {
         "Weighted least-connections should prefer the server with lower normalized load");
 }
 
-void testWeightedRandomSupportsSingleServer() {
-    ProxyConfig config;
-    config.upstreams.push_back(makeUpstream(
-        "weighted-random", LoadBalancingStrategy::WeightedRandom, {7}));
-    SharedRuntimeContext context(config);
-    const auto& upstream = config.upstreams.front();
-
-    const auto selection = context.selectServer(upstream);
-    require(selection.server == &upstream.servers.front(),
-        "Weighted random should select the configured server");
-}
-
 void testSampleConfigUsesOptionalAndWeightedWeights() {
     const auto config = YamlConfigLoader("config/proxy.yaml").loadConfig();
     require(config.upstreams.size() == 2,
@@ -167,9 +137,7 @@ void testSampleConfigUsesOptionalAndWeightedWeights() {
 int main() {
     testRoundRobinIgnoresWeights();
     testRoundRobinStateIsSharedAcrossWorkers();
-    testRandomSelectsConfiguredServer();
     testLeastConnectionsTracksActiveRequests();
     testWeightedLeastConnectionsNormalizesByWeight();
-    testWeightedRandomSupportsSingleServer();
     testSampleConfigUsesOptionalAndWeightedWeights();
 }

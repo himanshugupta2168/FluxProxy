@@ -16,7 +16,6 @@ routes:
 
 upstreams:
   - name: "weave-api"
-    algorithm: "round_robin"
     timeout: 30
     servers:
       - host: "127.0.0.1"

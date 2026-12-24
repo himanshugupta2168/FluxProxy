@@ -12,12 +12,8 @@ std::unique_ptr<LoadBalancingAlgorithm> makeAlgorithm(LoadBalancingStrategy stra
         return makeRoundRobinAlgorithm();
     case LoadBalancingStrategy::LeastConnections:
         return makeLeastConnectionsAlgorithm();
-    case LoadBalancingStrategy::Random:
-        return makeRandomAlgorithm();
     case LoadBalancingStrategy::WeightedLeastConnections:
         return makeWeightedLeastConnectionsAlgorithm();
-    case LoadBalancingStrategy::WeightedRandom:
-        return makeWeightedRandomAlgorithm();
     }
     throw std::invalid_argument("Unsupported load-balancing strategy");
 }
