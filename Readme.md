@@ -13,8 +13,8 @@ and forwards the request to that route's upstream.
 - YAML-based server, route, and upstream configuration with input validation.
 - Asynchronous TCP accept and HTTP request/response forwarding.
 - Configurable listener address, port, and maximum active connections.
-- Round-robin, least-connections, and random server selection, with separate
-  weighted least-connections and weighted-random strategies.
+- Round-robin by default, plus least-connections and weighted
+  least-connections strategies.
 - Four worker threads for the Boost.Asio event loop.
 - Graceful shutdown on `Ctrl+C` (SIGINT) or SIGTERM.
 - HTTP 404 responses for unmatched routes and HTTP 502 responses when an
@@ -27,14 +27,14 @@ and forwards the request to that route's upstream.
 - Boost (header-only Boost.Asio/Beast components).
 - yaml-cpp.
 
-The current CMake configuration links Windows networking libraries (`ws2_32`
-and `mswsock`), so the documented build targets Windows.
+The project builds on Ubuntu and Windows. Windows networking libraries are
+linked only when building on Windows.
 
 ## Build
 
-From a PowerShell terminal with the required dependencies available to CMake:
+With CMake, Boost, and yaml-cpp installed:
 
-```powershell
+```sh
 cmake -S . -B build
 cmake --build build --config Release
 ```
@@ -59,14 +59,15 @@ Configuration has four top-level sections:
 - `proxy`: `buffer_size`.
 - `routes`: a list of path prefixes and the upstream name for each route.
 - `upstreams`: named groups of servers, each with a host and port, plus an
-  `algorithm` and timeout in seconds. Server `weight` is optional and defaults
-  to `0`; weighted algorithms require each server to have a positive weight.
+  optional `algorithm` and timeout in seconds. The algorithm defaults to
+  `round_robin`. Server `weight` is optional and defaults to `0`;
+  `weighted_least_connections` requires each server to have a positive weight.
 
-Supported algorithms are `round_robin`, `least_connections`, `random`,
-`weighted_least_connections`, and `weighted_random`. The first three ignore
-server weights. Least-connections strategies count in-flight upstream requests;
-weighted least-connections compares each server's active request count relative
-to its configured weight.
+Supported algorithms are `round_robin`, `least_connections`, and
+`weighted_least_connections`. The first two ignore server weights.
+Least-connections strategies count in-flight upstream requests; weighted
+least-connections compares each server's active request count relative to its
+configured weight.
 
 ## License
 

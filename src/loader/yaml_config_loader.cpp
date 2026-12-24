@@ -105,8 +105,7 @@ std::uint32_t readOptionalWeight(
 }
 
 bool requiresPositiveWeights(LoadBalancingStrategy strategy) {
-    return strategy == LoadBalancingStrategy::WeightedLeastConnections ||
-        strategy == LoadBalancingStrategy::WeightedRandom;
+    return strategy == LoadBalancingStrategy::WeightedLeastConnections;
 }
 
 LoadBalancingStrategy readAlgorithm(const YAML::Node& parent, const std::string& context) {
@@ -118,14 +117,8 @@ LoadBalancingStrategy readAlgorithm(const YAML::Node& parent, const std::string&
     if (value == "least_connections") {
         return LoadBalancingStrategy::LeastConnections;
     }
-    if (value == "random") {
-        return LoadBalancingStrategy::Random;
-    }
     if (value == "weighted_least_connections") {
         return LoadBalancingStrategy::WeightedLeastConnections;
-    }
-    if (value == "weighted_random") {
-        return LoadBalancingStrategy::WeightedRandom;
     }
     throw std::runtime_error("Unsupported load-balancing algorithm '" + value + "'");
 }
@@ -183,7 +176,9 @@ ProxyConfig YamlConfigLoader::loadConfig() const {
             if (!upstreamNames.insert(upstreamConfig.name).second) {
                 throw std::runtime_error("Duplicate upstream name '" + upstreamConfig.name + "'");
             }
-            upstreamConfig.algorithm = readAlgorithm(upstream, context);
+            if (upstream["algorithm"].IsDefined()) {
+                upstreamConfig.algorithm = readAlgorithm(upstream, context);
+            }
 
             auto timeout = readValue<std::int64_t>(upstream, "timeout", context);
             if (!timeout){

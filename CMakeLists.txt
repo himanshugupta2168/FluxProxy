@@ -22,7 +22,6 @@ set(LOAD_BALANCER_SOURCES
     src/shared_runtime_context/load_balancer/load_balancer.cpp
     src/shared_runtime_context/load_balancer/algorithms/round_robin.cpp
     src/shared_runtime_context/load_balancer/algorithms/least_connections.cpp
-    src/shared_runtime_context/load_balancer/algorithms/random.cpp
 )
 
 add_executable(fluxproxy
